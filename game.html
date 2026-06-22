@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-Mitigasi: Maja Labo Dahu Hazard Game SD</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #0b132b; color: #ffffff; display: flex; justify-content: center; align-items: center; min-height: 100vh; overflow: hidden; }
+        #game-container { width: 100vw; max-width: 420px; height: 100vh; max-height: 850px; background-color: #1c2541; position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-radius: 12px; }
+        .screen { width: 100%; height: 100%; padding: 20px; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; position: absolute; top: 0; left: 0; }
+        .active { display: flex; }
+        
+        /* UI & Input */
+        h1 { font-size: 22px; font-weight: bold; margin-bottom: 5px; color: #4cc9f0; text-transform: uppercase; }
+        h2 { font-size: 14px; margin-bottom: 20px; color: #fee440; font-weight: bold; }
+        h3 { font-size: 16px; margin-bottom: 15px; color: #4cc9f0; }
+        p { font-size: 13px; line-height: 1.5; margin-bottom: 15px; }
+        .input-group { width: 100%; margin-bottom: 12px; text-align: left; }
+        label { font-size: 11px; color: #4cc9f0; font-weight: bold; display: block; margin-bottom: 4px; }
+        input { width: 100%; padding: 10px; background: #0b132b; border: 2px solid #3a0ca3; border-radius: 8px; color: white; font-size: 13px; }
+        
+        button { width: 100%; padding: 12px; background: linear-gradient(45deg, #3a0ca3, #7209b7); border: none; border-radius: 8px; color: white; font-size: 14px; font-weight: bold; cursor: pointer; margin-top: 5px; }
+        button:hover { background: linear-gradient(45deg, #7209b7, #f72585); }
+        .btn-option { background: #313b5e; border: 1px solid #4a5785; text-align: left; padding: 10px; font-size: 12px; font-weight: normal; margin-bottom: 8px; }
+        
+        .level-badge { background-color: #fee440; color: #0b132b; padding: 5px 12px; border-radius: 20px; font-weight: bold; font-size: 11px; margin-bottom: 10px; text-transform: uppercase; }
+        .alert-box { background-color: #f72585; color: white; padding: 6px 12px; border-radius: 5px; font-weight: bold; font-size: 11px; margin-bottom: 10px; animation: blink 1s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+        /* Arena Game Arcade 2D */
+        #arcade-arena { width: 100%; height: 180px; background: #222c4e; border: 3px solid #4cc9f0; position: relative; border-radius: 8px; margin-bottom: 10px; overflow: hidden; }
+        #bg-element { width: 100%; height: 100%; position: absolute; background-size: cover; opacity: 0.3; }
+        #water { width: 100%; height: 30px; background-color: rgba(76, 201, 240, 0.5); position: absolute; bottom: 0; left: 0; transition: height 0.5s; }
+        #player { width: 22px; height: 35px; background-color: #f72585; position: absolute; bottom: 0px; left: 40px; border-radius: 4px; transition: bottom 0.08s; }
+        #obstacle { width: 20px; height: 20px; position: absolute; bottom: 0px; right: -30px; border-radius: 4px; }
+        #score-display { font-size: 14px; font-weight: bold; color: #fee440; margin-bottom: 8px; }
+        
+        .culture-box { background: rgba(255,255,255,0.05); padding: 12px; border-radius: 8px; border-left: 4px solid #4cc9f0; font-style: italic; font-size: 11px; text-align: left; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    
+    <!-- SCREEN 1: LOGIN DATA DIRI -->
+    <div id="screen-login" class="screen active">
+        <h1>E-MITIGASI BANJIR</h1>
+        <h2>Maja Labo Dahu Hazard Game</h2>
+        <p style="font-size: 12px;">Halo adik-adik SD Kota Bima! Yuk, uji kesiapsiagaanmu menghadapi bencana banjir lewat game petualangan 3 level ini.</p>
+        
+        <div class="input-group">
+            <label>NAMA LENGKAP SISWA</label>
+            <input type="text" id="input-nama" placeholder="Masukkan namamu...">
+        </div>
+        <div class="input-group">
+            <label>ALAMAT KELURAHAN (BIMA)</label>
+            <input type="text" id="input-alamat" placeholder="Contoh: Paruga / Lewirato / Melayu">
+        </div>
+        <div class="input-group">
+            <label>ASAL SEKOLAH DASAR</label>
+            <input type="text" id="input-sekolah" placeholder="Contoh: SDN 2 Suntu Kota Bima">
+        </div>
+        
+        <button onclick="prosesLogin()">MULAI PETUALANGAN</button>
+    </div>
+
+    <!-- SCREEN 2: INTERMISION (PENGANTAR LEVEL) -->
+    <div id="screen-intro" class="screen">
+        <div id="intro-level-badge" class="level-badge">LEVEL 1</div>
+        <h3 id="intro-title">PRA BENCANA</h3>
+        <p id="intro-desc"></p>
+        <button onclick="loadQuiz()">MULAI TANTANGAN KUIS</button>
+    </div>
+
+    <!-- SCREEN 3: KUIS KEPUTUSAN ACAK -->
+    <div id="screen-quiz" class="screen">
+        <div id="quiz-level-badge" class="level-badge">LEVEL 1</div>
+        <div class="alert-box">HAZARD EVALUATION</div>
+        <p id="quiz-question" style="font-weight: bold; font-size: 14px;"></p>
+        
+        <button class="btn-option" id="optA" onclick="pilihJawaban('A')"></button>
+        <button class="btn-option" id="optB" onclick="pilihJawaban('B')"></button>
+    </div>
+
+    <!-- SCREEN 4: ARCADE GAME 2D (UJI REFLEKS) -->
+    <div id="screen-arcade" class="screen">
+        <div id="arcade-level-badge" class="level-badge">LEVEL 1</div>
+        <h3 id="arcade-task-title">MISI BERTAHAN HIDUP</h3>
+        <div id="score-display">Rintangan Dilewati: <span id="score-val">0</span> / 3</div>
+        
+        <div id="arcade-arena">
+            <div id="bg-element"></div>
+            <div id="player"></div>
+            <div id="obstacle"></div>
+            <div id="water"></div>
+        </div>
+        
+        <button style="background: #4cc9f0; color: #0b132b;" onclick="playerJump()">LOMPAT (HINDARI BAHAYA)</button>
+    </div>
+
+    <!-- SCREEN 5: LAPORAN MOTIVASI SUKSES LEVEL -->
+    <div id="screen-success" class="screen">
+        <div class="level-badge" style="background-color: #4cc9f0; color: white;">LEVEL SELESAI!</div>
+        <h3 style="color: #4cc9f0; font-size: 18px;">HEBAT, KAMU BERHASIL!</h3>
+        <p id="success-msg"></p>
+        <div class="culture-box" id="success-motivation"></div>
+        <button id="btn-next-level" onclick="nextLevel()">LANJUT KE LEVEL BERIKUTNYA</button>
+    </div>
+
+    <!-- SCREEN 6: LAYAR GAGAL -->
+    <div id="screen-fail" class="screen">
+        <div class="alert-box" style="background-color: #f72585;">GAME OVER / ZONA BAHAYA</div>
+        <h3 style="color: #f72585; font-size: 18px;">KAMU TERJEBAK!</h3>
+        <p id="fail-msg"></p>
+        <div class="culture-box" id="fail-motivation" style="border-left-color: #f72585;"></div>
+        <button onclick="resetGame()">ULANGI DARI AWAL</button>
+    </div>
+
+</div>
+
+<script>
+    // Database Pemain
+    let pName = "", pArr = "", pSch = "";
+    let currentLevel = 1; // 1: Pra, 2: Saat, 3: Pasca
+    let arcadeScore = 0;
+    let isJumping = false;
+    let arcadeInterval;
+    let obsPos = 400;
+    let obsSpeed = 5;
+    let targetAnswer = "";
+
+    // Bank Soal Kuis Acak per Level (Khusus Anak SD)
+    const quizDatabase = {
+        1: [
+            { q: "Awan hitam pekat menggumpal di langit hulu Kota Bima, pertanda hujan lebat akan turun. Apa tindakan Pra-Bencana yang tepat?", a: "A", optA: "A. Merapikan tas sekolah, mengamankan rapor ke tempat tinggi, dan memantau informasi.", optB: "B. Membiarkan buku berserakan di lantai kamar dan pergi tidur siang." },
+            { q: "Warga Kelurahan melaporkan selokan lingkungan tersumbat sampah plastik. Apa tindakan pencegahanmu?", a: "A", optA: "A. Mengajak teman kerja bakti membersihkan selokan agar aliran air banjir lancar.", optB: "B. Masa bodoh dan malah ikut membuang bungkus jajan ke selokan." }
+        ],
+        2: [
+            { q: "Air luapan Sungai Padolo mendadak masuk ke dalam rumah setinggi betis. Apa tindakan Saat-Bencana yang harus segera dilakukan?", a: "B", optA: "A. Bersembunyi di bawah kolong tempat tidur sambil bermain HP.", optB: "B. Meminta orang dewasa mematikan sekring listrik dan segera mengungsi ke tempat aman." },
+            { q: "Saat berjalan di tengah genangan air banjir yang deras menuju pengungsian, kamu melihat ada tiang listrik miring. Bagaimana tindakanmu?", a: "A", optA: "A. Menjauh dari tiang tersebut karena berisiko kebocoran arus listrik di dalam air.", optB: "B. Mendekati tiang untuk berpegangan agar tidak hanyut." }
+        ],
+        3: [
+            { q: "Banjir telah surut, rumahmu penuh dengan lumpur sisa genangan air. Apa tindakan Pasca-Bencana yang benar?", a: "A", optA: "A. Membantu orang tua membersihkan lantai rumah menggunakan karbol agar kuman mati.", optB: "B. Langsung mengambil makanan yang sempat terendam banjir dan memakannya." },
+            { q: "Pasca banjir, genangan air sisa menyisakan banyak tumpukan sampah dan lalat. Tindakan kesehatan apa yang kamu pilih?", a: "B", optA: "A. Bermain kejar-kejaran tanpa alas kaki di atas tumpukan sampah sisa banjir.", optB: "B. Memakai sandal, mencuci tangan pakai sabun, dan menjaga kebersihan lingkungan." }
+        ]
+    };
+
+    function changeScreen(curr, target) {
+        document.getElementById(curr).classList.remove('active');
+        document.getElementById(target).classList.add('active');
+    }
+
+    function prosesLogin() {
+        pName = document.getElementById('input-nama').value.trim();
+        pArr = document.getElementById('input-alamat').value.trim();
+        pSch = document.getElementById('input-sekolah').value.trim();
+
+        if (!pName || !pArr || !pSch) {
+            alert("Isi dulu nama, alamat kelurahan, dan sekolahmu ya!");
+            return;
+        }
+        showLevelIntro();
+    }
+
+    function showLevelIntro() {
+        let title = "", desc = "", badge = "";
+        if (currentLevel === 1) {
+            badge = "LEVEL 1: PRA BENCANA"; title = "Kesiapsiagaan Dini";
+            desc = `Halo ${pName} dari ${pSch}. Di level ini, kita akan menguji kesiapanmu di rumah daerah Kelurahan ${pArr} SEBELUM banjir melanda. Yuk waspada!`;
+        } else if (currentLevel === 2) {
+            badge = "LEVEL 2: SAAT BENCANA"; title = "Penyelamatan Darurat";
+            desc = `Awas! Air Sungai di Kota Bima meluap dan menggenangi jalur evakuasi Kelurahan ${pArr}. Kamu harus bertindak cepat saat bencana sedang terjadi!`;
+        } else {
+            badge = "LEVEL 3: PASCA BENCANA"; title = "Pemulihan & Kesehatan";
+            desc = `Banjir di Kelurahan ${pArr} sudah surut. Sekarang saatnya melakukan pemulihan lingkungan agar tidak menjadi sarang penyakit.`;
+        }
+        
+        document.getElementById('intro-level-badge').innerText = badge;
+        document.getElementById('intro-title').innerText = title;
+        document.getElementById('intro-desc').innerText = desc;
+        changeScreen('screen-login', 'screen-intro');
+        changeScreen('screen-success', 'screen-intro');
+    }
+
+    function loadQuiz() {
+        // Ambil soal secara acak dari database berdasarkan level aktif
+        const currentList = quizDatabase[currentLevel];
+        const randomQuiz = currentList[Math.floor(Math.random() * currentList.length)];
+        
+        document.getElementById('quiz-level-badge').innerText = `LEVEL ${currentLevel}`;
+        document.getElementById('quiz-question').innerHTML = randomQuiz.q;
+        document.getElementById('optA').innerText = randomQuiz.optA;
+        document.getElementById('optB').innerText = randomQuiz.optB;
+        targetAnswer = randomQuiz.a;
+
+        changeScreen('screen-intro', 'screen-quiz');
+    }
+
+    function pilihJawaban(jawaban) {
+        if (jawaban === targetAnswer) {
+            // Jawaban benar, masuk ke game arcade khusus level tersebut
+            setupArcadeArena();
+            changeScreen('screen-quiz', 'screen-arcade');
+            startArcade();
+        } else {
+            // Jawaban salah, pemicu kegagalan
+            showGameOver("Kuis Keputusan");
+        }
+    }
+
+    function setupArcadeArena() {
+        document.getElementById('arcade-level-badge').innerText = `LEVEL ${currentLevel}`;
+        const bg = document.getElementById('bg-element');
+        const obs = document.getElementById('obstacle');
+        const water = document.getElementById('water');
+
+        if (currentLevel === 1) {
+            document.getElementById('arcade-task-title').innerText = "MISI: AMANKAN BARANG SEKOLAH";
+            bg.style.backgroundColor = "#2a3d66";
+            obs.style.backgroundColor = "#fee440"; // Ikon rintangan: Sampah selokan
+            obs.style.borderRadius = "50%";
+            water.style.height = "15px";
+        } else if (currentLevel === 2) {
+            document.getElementById('arcade-task-title').innerText = "MISI: MENERJANG ARUS EVAKUASI";
+            bg.style.backgroundColor = "#3a0ca3";
+            obs.style.backgroundColor = "#ff0000"; // Ikon rintangan: Kayu hanyut tajam
+            obs.style.borderRadius = "0px";
+            water.style.height = "45px"; // Air lebih tinggi saat bencana
+        } else {
+            document.getElementById('arcade-task-title').innerText = "MISI: BERSIHKAN LINGKUNGAN LUMPUR";
+            bg.style.backgroundColor = "#4a5759";
+            obs.style.backgroundColor = "#6f4e37"; // Ikon rintangan: Kubangan lumpur dalam
+            obs.style.borderRadius = "4px";
+            water.style.height = "10px";
+        }
+    }
+
+    function startArcade() {
+        arcadeScore = 0;
+        obsPos = 400;
+        obsSpeed = currentLevel === 1 ? 5 : (currentLevel === 2 ? 7 : 6); // Level 2 rintangan lebih cepat
+        document.getElementById('score-val').innerText = arcadeScore;
+
+        const obsEl = document.getElementById('obstacle');
+        const plyEl = document.getElementById('player');
+
+        arcadeInterval = setInterval(() => {
+            obsPos -= obsSpeed;
+            if (obsPos < -20) {
+                obsPos = 400;
+                arcadeScore++;
+                document.getElementById('score-val').innerText = arcadeScore;
+                obsSpeed += 1; // Kecepatan meningkat secara dinamis
+
+                if (arcadeScore >= 3) {
+                    clearInterval(arcadeInterval);
+                    showLevelSuccess();
+                }
+            }
+            obsEl.style.right = (400 - obsPos) + 'px';
+
+            let plyBottom = parseInt(window.getComputedStyle(plyEl).getPropertyValue("bottom"));
+            let waterHeight = parseInt(window.getComputedStyle(document.getElementById('water')).getPropertyValue("height"));
+            
+            // Logika Tabrakan rintangan
+            if (obsPos > 40 && obsPos < 65 && (plyBottom <= waterHeight - 15 || plyBottom <= 25)) {
+                clearInterval(arcadeInterval);
+                showGameOver("Arcade");
+            }
+        }, 20);
+    }
+
+    function playerJump() {
+        if (isJumping) return;
+        isJumping = true;
+        const plyEl = document.getElementById('player');
+        let pos = parseInt(window.getComputedStyle(plyEl).getPropertyValue("bottom"));
+        let jumpHeight = pos + 100;
+
+        let up = setInterval(() => {
+            if (pos >= jumpHeight) {
+                clearInterval(up);
+                let down = setInterval(() => {
+                    if (pos <= (currentLevel === 2 ? 15 : 0)) { // Sesuai tinggi air dasar
+                        clearInterval(down);
+                        isJumping = false;
+                    }
+                    pos -= 6;
+                    plyEl.style.bottom = pos + 'px';
+                }, 15);
+            }
+            pos += 8;
+            plyEl.style.bottom = pos + 'px';
+        }, 15);
+    }
+
+    function showLevelSuccess() {
+        let msg = "", mot = "";
+        if (currentLevel === 1) {
+            msg = `Hebat <strong>${pName}</strong>! Kamu berhasil mengamankan lingkungan sebelum banjir datang di Kelurahan ${pArr}.`;
+            mot = `<strong>Refleksi DAHU (Takut):</strong> Rasa 'Dahu' yang cerdas membuat anak SD selalu waspada mempersiapkan diri sejak dini sebelum bahaya melanda, bukan malah meremehkannya.`;
+            document.getElementById('btn-next-level').innerText = "LANJUT LEVEL 2 (SAAT BENCANA)";
+        } else if (currentLevel === 2) {
+            msg = `Luar biasa tangkas! Kamu berhasil menyelamatkan diri dari kepungan arus deras hazard banjir Kota Bima.`;
+            mot = `<strong>Refleksi MAJA (Malu):</strong> Kamu tidak merasa 'Maja' untuk mengungsi demi keselamatan diri dan mematuhi jalur evakuasi yang benar secara disiplin.`;
+            document.getElementById('btn-next-level').innerText = "LANJUT LEVEL 3 (PASCA BENCANA)";
+        } else {
+            msg = `Selamat! Kamu menuntaskan semua level. Lingkungan sekolah dan rumah di ${pSch} kembali bersih dan sehat!`;
+            mot = `<strong>Refleksi MAJA LABO DAHU KAFFAH:</strong> Sempurna! Kamu memiliki rasa 'Maja' jika membiarkan lingkungan kotor pasca bencana, dan 'Dahu' terhadap ancaman penyakit. Kamu layak menjadi <strong>Teta Tangguh Cilik Kota Bima 2026</strong>!`;
+            document.getElementById('btn-next-level').innerText = "MAIN LAGI DARI AWAL";
+        }
+
+        document.getElementById('success-msg').innerHTML = msg;
+        document.getElementById('success-motivation').innerHTML = mot;
+        changeScreen('screen-arcade', 'screen-success');
+    }
+
+    function showGameOver(tipe) {
+        let msg = "", mot = "";
+        if (tipe === "Kuis Keputusan") {
+            msg = `Keputusan mitigasi <strong>${pName}</strong> kurang tepat saat berada di area Kelurahan ${pArr}.`;
+            mot = `<strong>Evaluasi Budaya:</strong> Hilangnya rasa 'Dahu' (waspada) memicu sikap meremehkan bahaya alam, yang berakibat fatal bagi keselamatan anak sekolah.`;
+        } else {
+            msg = `Aduh! Karakter <strong>${pName}</strong> terhantam hazard rintangan banjir yang hanyut deras.`;
+            mot = `<strong>Evaluasi Refleks:</strong> Kurangnya konsentrasi dan kesiapsiagaan refleks motorik menyebabkan kegagalan dalam menghindari ancaman bahaya fisik di lapangan.`;
+        }
+
+        document.getElementById('fail-msg').innerHTML = msg;
+        document.getElementById('fail-motivation').innerHTML = mot;
+        
+        const activeScr = document.querySelector('.screen.active');
+        changeScreen(activeScr.id, 'screen-fail');
+    }
+
+    function nextLevel() {
+        if (currentLevel < 3) {
+            currentLevel++;
+            showLevelIntro();
+        } else {
+            currentLevel = 1;
+            resetGame();
+        }
+    }
+
+    function resetGame() {
+        currentLevel = 1;
+        document.getElementById('input-nama').value = "";
+        document.getElementById('input-alamat').value = "";
+        document.getElementById('input-sekolah').value = "";
+        document.getElementById('obstacle').style.right = '-30px';
+        document.getElementById('player').style.bottom = '0px';
+        
+        const activeScr = document.querySelector('.screen.active');
+        changeScreen(activeScr.id, 'screen-login');
+    }
+</script>
+
+</body>
+</html>
